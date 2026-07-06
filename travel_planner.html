@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>여행 플래너</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+:root{
+  --ink:#1e4a52;
+  --ink-soft:#5c7378;
+  --paper:#f5f4f0;
+  --paper-2:#fbfaf7;
+  --brass:#6fa79d;
+  --stamp:#a8544f;
+  --sage:#5c7a6e;
+  --line: rgba(30,74,82,0.14);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:'Inter',sans-serif;
+  display:flex;justify-content:center;
+}
+#shell{width:100%;max-width:480px;min-height:100vh;background:var(--paper);position:relative;padding-bottom:70px;}
+
+/* top bar */
+.topbar{
+  position:sticky;top:0;z-index:10;
+  background:var(--ink);color:var(--paper-2);
+  padding:14px 16px;display:flex;align-items:center;gap:10px;
+}
+.topbar .back{background:none;border:none;color:var(--paper-2);font-size:20px;cursor:pointer;padding:2px 4px;line-height:1;}
+.topbar .title-wrap{flex:1;min-width:0;}
+.topbar h1{font-family:'Fraunces',serif;font-weight:700;font-size:18px;margin:0;line-height:1.2;}
+.topbar .sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--brass);margin-top:2px;}
+.topbar .action{background:none;border:1px solid rgba(251,250,247,.4);color:var(--paper-2);border-radius:20px;font-size:12px;padding:5px 11px;cursor:pointer;}
+
+main{padding:16px;}
+
+/* bottom nav */
+.bottomnav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;
+  background:var(--ink);display:flex;
+  border-top:1px solid rgba(251,250,247,.15);
+  z-index:10;
+}
+.bottomnav button{
+  flex:1;background:none;border:none;color:rgba(251,250,247,.55);
+  padding:9px 4px 8px;font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+.bottomnav button.active{color:var(--paper-2);}
+.bottomnav .ic{font-size:18px;}
+
+/* trip list */
+.trip-card{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:8px;
+  padding:16px;margin-bottom:12px;cursor:pointer;
+}
+.trip-card h3{font-family:'Fraunces',serif;font-size:17px;margin:0 0 4px;}
+.trip-card .dest{font-size:13px;color:var(--ink-soft);margin-bottom:8px;}
+.trip-card .meta-row{display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink-soft);}
+.trip-card .spent{color:var(--stamp);font-weight:600;}
+.fab{
+  position:fixed;bottom:82px;left:50%;
+  transform:translateX(calc(-50% + 190px));
+  width:52px;height:52px;border-radius:50%;
+  background:var(--brass);color:#fff;border:none;font-size:26px;
+  box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;z-index:9;
+  display:flex;align-items:center;justify-content:center;
+}
+.empty-msg{text-align:center;color:var(--ink-soft);font-size:13px;padding:40px 20px;line-height:1.6;}
+
+/* forms */
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px;font-family:'IBM Plex Mono',monospace;}
+.field input, .field select, .field textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;
+  background:var(--paper-2);font-size:15px;color:var(--ink);font-family:'Inter',sans-serif;
+}
+.field .row2{display:flex;gap:10px;}
+.field .row2 > div{flex:1;}
+.btn-primary{
+  width:100%;padding:13px;background:var(--ink);color:var(--paper-2);
+  border:none;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;margin-top:6px;
+}
+.btn-secondary{
+  width:100%;padding:11px;background:none;color:var(--stamp);
+  border:1px solid var(--stamp);border-radius:6px;font-size:14px;cursor:pointer;margin-top:10px;
+}
+
+/* trip home tiles */
+.home-hero{background:var(--ink);color:var(--paper-2);border-radius:8px;padding:18px;margin-bottom:16px;}
+.home-hero h2{font-family:'Fraunces',serif;font-size:20px;margin:0 0 4px;}
+.home-hero .dest{color:rgba(251,250,247,.7);font-size:13px;margin-bottom:10px;}
+.home-hero .range{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--brass);}
+.tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.tile{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:8px;
+  padding:16px 14px;cursor:pointer;text-align:center;
+}
+.tile .ic{font-size:26px;margin-bottom:6px;}
+.tile .lbl{font-size:13px;font-weight:600;}
+.tile .sub{font-size:11px;color:var(--ink-soft);margin-top:2px;font-family:'IBM Plex Mono',monospace;}
+
+/* checklist reuse */
+.section-sub{font-size:12.5px;color:var(--ink-soft);margin:2px 0 14px;line-height:1.5;}
+.tier{background:var(--paper-2);border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden;}
+.tier-head{padding:10px 14px;background:rgba(30,74,82,.05);border-bottom:1px solid var(--line);}
+.tier-head h3{margin:0;font-size:13px;font-family:'IBM Plex Mono',monospace;}
+.item{display:flex;gap:8px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--line);}
+.item:last-child{border-bottom:none;}
+.item input[type=checkbox]{margin-top:3px;width:17px;height:17px;accent-color:var(--sage);flex-shrink:0;cursor:pointer;}
+.item .txt{flex:1;min-width:0;}
+.item .txt input{border:none;background:none;width:100%;font-size:14.5px;padding:2px 0;color:var(--ink);}
+.item .txt input:focus{outline:none;border-bottom:1px dashed var(--brass);}
+.item.checked .txt input{color:var(--ink-soft);text-decoration:line-through;}
+.del-btn{background:none;border:none;color:var(--ink-soft);font-size:18px;cursor:pointer;opacity:.5;padding:0 2px;flex-shrink:0;}
+.del-btn:hover{opacity:1;color:var(--stamp);}
+.add-btn{display:block;width:100%;text-align:left;background:rgba(111,167,157,.08);border:none;border-top:1px dashed var(--line);padding:9px 14px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--brass);cursor:pointer;}
+
+/* day list */
+.day-card{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:8px;
+  padding:13px 14px;margin-bottom:10px;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.day-card .d-date{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--brass);}
+.day-card .d-title{font-family:'Fraunces',serif;font-weight:600;font-size:15px;margin-top:2px;}
+.day-card .d-right{text-align:right;font-size:11px;color:var(--ink-soft);}
+.day-card .d-right .amt{font-family:'IBM Plex Mono',monospace;color:var(--stamp);font-size:12.5px;display:block;}
+.day-card .d-right .prog{font-size:10.5px;margin-top:2px;}
+
+/* day detail */
+.dd-block{background:var(--paper-2);border:1px solid var(--line);border-radius:8px;margin-bottom:16px;overflow:hidden;}
+.dd-block h3{margin:0;padding:11px 14px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:rgba(30,74,82,.05);border-bottom:1px solid var(--line);}
+.sched-item{display:flex;gap:8px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--line);}
+.sched-item:last-child{border-bottom:none;}
+.sched-item input[type=checkbox]{margin-top:8px;width:17px;height:17px;accent-color:var(--sage);flex-shrink:0;}
+.sched-item .sfields{flex:1;min-width:0;}
+.sched-item .sfields input.stime{width:64px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--brass);border:none;background:none;padding:4px 0;}
+.sched-item .sfields input.stitle{width:100%;border:none;background:none;font-size:14.5px;padding:4px 0;color:var(--ink);}
+.sched-item .sfields textarea.smemo{width:100%;border:none;background:none;font-size:12.5px;color:var(--ink-soft);padding:2px 0;resize:none;font-family:'Inter',sans-serif;}
+.sched-item.checked .stitle{text-decoration:line-through;color:var(--ink-soft);}
+.sched-item input:focus, .sched-item textarea:focus{outline:none;border-bottom:1px dashed var(--brass);}
+
+.exp-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px;}
+.exp-row:last-child{border-bottom:none;}
+.exp-row .exp-info b{display:block;font-size:14px;}
+.exp-row .exp-info span{font-size:11.5px;color:var(--ink-soft);}
+.exp-row .exp-amt{font-family:'IBM Plex Mono',monospace;color:var(--stamp);font-weight:600;white-space:nowrap;margin-left:8px;}
+.exp-row .del-btn{margin-left:6px;}
+.exp-form{padding:12px 14px;border-top:1px dashed var(--line);}
+.exp-form .row2{display:flex;gap:8px;margin-bottom:8px;}
+.exp-form select, .exp-form input{padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);font-size:14px;}
+.exp-form select{flex:1;}
+.exp-form input.amt{width:110px;}
+.exp-form input.memo{width:100%;margin-bottom:8px;}
+.exp-form button{width:100%;padding:10px;background:var(--brass);color:#fff;border:none;border-radius:6px;font-size:14px;cursor:pointer;font-weight:600;}
+.day-total-bar{display:flex;justify-content:space-between;padding:11px 14px;font-size:13px;background:rgba(92,122,110,.1);font-weight:600;}
+.day-total-bar b{color:var(--sage);font-family:'IBM Plex Mono',monospace;font-size:15px;}
+
+/* dashboard */
+.stat-hero{background:var(--ink);color:var(--paper-2);border-radius:8px;padding:22px 18px;text-align:center;margin-bottom:16px;}
+.stat-hero .num{font-family:'Fraunces',serif;font-weight:700;font-size:32px;color:var(--brass);}
+.stat-hero .lbl{font-size:12px;color:rgba(251,250,247,.7);margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+.bar-row{margin-bottom:10px;}
+.bar-row .bar-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;}
+.bar-row .bar-top .amt{font-family:'IBM Plex Mono',monospace;color:var(--stamp);}
+.bar-track{height:8px;background:var(--paper);border-radius:20px;overflow:hidden;border:1px solid var(--line);}
+.bar-fill{height:100%;background:var(--brass);}
+.dash-day-row{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px;cursor:pointer;}
+.dash-day-row:last-child{border-bottom:none;}
+.dash-day-row .amt{font-family:'IBM Plex Mono',monospace;color:var(--stamp);}
+
+.note-box{background:rgba(111,167,157,.1);border-left:3px solid var(--brass);padding:9px 12px;font-size:12px;color:var(--ink-soft);margin-bottom:14px;line-height:1.5;border-radius:0 6px 6px 0;}
+</style>
+</head>
+<body>
+<div id="shell"></div>
+
+<script>
+(function(){
+  const IDX_KEY = 'travelapp_trips_index_v1';
+  const tripKey = id => 'travelapp_trip_' + id + '_v1';
+  const EXP_CATS = ['교통','숙소','식비','관광/입장료','쇼핑','기타'];
+
+  // Claude.ai 아티팩트 안에서는 window.storage 를 쓰고,
+  // 다운로드해서 파일로 직접 열었을 때는 브라우저 localStorage 로 대신 저장합니다.
+  const hasClaudeStorage = (typeof window.storage !== 'undefined') && window.storage && typeof window.storage.get === 'function';
+  const Store = {
+    async get(key){
+      if(hasClaudeStorage){
+        try{ return await window.storage.get(key, false); }catch(e){ return null; }
+      }
+      try{
+        const v = localStorage.getItem(key);
+        return v !== null ? { key, value:v } : null;
+      }catch(e){ return null; }
+    },
+    async set(key, value){
+      if(hasClaudeStorage){
+        try{ return await window.storage.set(key, value, false); }catch(e){ return null; }
+      }
+      try{ localStorage.setItem(key, value); return { key, value }; }catch(e){ return null; }
+    }
+  };
+
+  let tripsIndex = [];
+  let trip = null; // currently loaded full trip data
+  let state = { view:'loading', tripId:null, date:null };
+  let saveTimer = null;
+
+  function uid(p){ return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  function toDateObj(s){ return new Date(s + 'T00:00:00'); }
+  function fmtDate(s){
+    const d = toDateObj(s);
+    const w = ['일','월','화','수','목','금','토'][d.getDay()];
+    return (d.getMonth()+1) + '/' + d.getDate() + ' (' + w + ')';
+  }
+  function dateRange(start, end){
+    let out = []; let cur = toDateObj(start); const endD = toDateObj(end);
+    if(!start || !end || cur > endD) return out;
+    while(cur <= endD){
+      out.push(cur.toISOString().slice(0,10));
+      cur.setDate(cur.getDate()+1);
+    }
+    return out;
+  }
+  function fmtAmt(n){ return Number(n||0).toLocaleString('ko-KR'); }
+
+  async function loadTripsIndex(){
+    try{
+      const r = await Store.get(IDX_KEY);
+      return (r && r.value) ? JSON.parse(r.value) : null;
+    }catch(e){ return null; }
+  }
+  async function saveTripsIndex(){
+    try{ await Store.set(IDX_KEY, JSON.stringify(tripsIndex)); }catch(e){}
+  }
+  async function loadTripData(id){
+    try{
+      const r = await Store.get(tripKey(id));
+      return (r && r.value) ? JSON.parse(r.value) : null;
+    }catch(e){ return null; }
+  }
+  function scheduleSaveTrip(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      try{ await Store.set(tripKey(state.tripId), JSON.stringify(trip)); }catch(e){}
+    }, 450);
+  }
+
+  function genericPrep(){
+    return [
+      { tier:'예약 / 사전 준비', items:[
+        mkItem('항공권 예약'), mkItem('숙소 예약'), mkItem('여행자보험 가입'),
+        mkItem('현지 유심/로밍 준비'), mkItem('환전')
+      ]},
+      { tier:'출발 전 최종 점검', items:[
+        mkItem('여권 유효기간 확인'), mkItem('예약 바우처 저장/인쇄'), mkItem('캐리어 및 짐 최종 확인')
+      ]}
+    ];
+  }
+  function genericPacking(){
+    return [
+      { cat:'서류 & 카드', items:[ mkItem('여권'), mkItem('항공권/예약 확인증'), mkItem('현금/카드') ]},
+      { cat:'전자기기', items:[ mkItem('충전기'), mkItem('멀티어댑터'), mkItem('보조배터리') ]},
+      { cat:'의류', items:[ mkItem('여행지 날씨에 맞는 옷'), mkItem('편한 신발') ]},
+      { cat:'세면 & 상비약', items:[ mkItem('세면도구'), mkItem('상비약') ]},
+      { cat:'기타', items:[ mkItem('우산'), mkItem('보조가방') ]}
+    ];
+  }
+  function mkItem(text, note){ return { id: uid('it'), text: text, note: note||'', checked:false }; }
+  function mkSched(title, memo, time){ return { id: uid('sc'), time: time||'', title: title, memo: memo||'', checked:false }; }
+
+  function seedEuropeTrip(){
+    const id = 'trip_europe_2026';
+    const meta = { id, name:'가족 유럽 여행', destination:'파리·로마·토스카나·잘츠부르크·빈', startDate:'2026-10-02', endDate:'2026-10-13', currency:'EUR' };
+    const days = {};
+    const dayContent = {
+      '2026-10-02': ['파리 도착', [
+        mkSched('CDG 공항 도착 → 숙소 체크인'),
+        mkSched('저녁 식사', '숙소 근처 비스트로 — 크로크무슈, 오니언 수프'),
+        mkSched('파리 첫날 저녁 식당 후보 2~3곳 찾아두기')
+      ]],
+      '2026-10-03': ['파리 관광', [
+        mkSched('에펠탑 / 루브르 / 몽마르뜨 관광'),
+        mkSched('점심/저녁', '점심은 카페(크로크무슈/갈레트), 저녁은 가족 비스트로'),
+        mkSched('파리 관광 동선 최종 확정')
+      ]],
+      '2026-10-04': ['파리 → 로마 이동', [
+        mkSched('파리 → 로마 이동 (항공/기차)'),
+        mkSched('저녁 식사', '카르보나라, 까시오에페페 등 로마식 파스타'),
+        mkSched('이동 당일 짐 무게/개수 확인')
+      ]],
+      '2026-10-05': ['로마 관광', [
+        mkSched('바티칸, 콜로세오, 트레비 분수'),
+        mkSched('저녁 식사', '트라스테베레 트라토리아 — 트리파, 수플리'),
+        mkSched('로마 맛집 리스트 정리 및 저녁 예약')
+      ]],
+      '2026-10-06': ['오르비에토 · 치비타 디 바뇨레조', [
+        mkSched('로마 → 오르비에토 기차, 치비타행 셔틀'),
+        mkSched('점심 식사', '움브리아 트러플 요리 + 화이트 와인'),
+        mkSched('치비타 왕복 버스 막차 시간 확인')
+      ]],
+      '2026-10-07': ['토스카나 (몬탈치노 근교)', [
+        mkSched('렌터카로 몬탈치노 및 주변 소도시 드라이브'),
+        mkSched('식사', '브루넬로 와이너리 점심 시음, 저녁 친기알레 파파르델레'),
+        mkSched('렌터카 반납 위치/시간 확인')
+      ]],
+      '2026-10-08': ['피사 · 피렌체', [
+        mkSched('오전 피사 사탑, 이후 피렌체 이동'),
+        mkSched('식사', '비스테카 알라 피오렌티나 저녁, 람프레도토 점심'),
+        mkSched('비스테카 레스토랑 예약 확인')
+      ]],
+      '2026-10-09': ['일정 분리 — 귀국 / 야간열차', [
+        mkSched('아빠·누나 귀국편', '피렌체/피사공항에서 탑승'),
+        mkSched('엄마·아들 야간열차', '저녁 나이트젯 탑승 → 잘츠부르크'),
+        mkSched('짐 분리 정리 (선물/특산품 나누기)'),
+        mkSched('야간열차용 침구/세면 파우치 준비')
+      ]],
+      '2026-10-10': ['잘츠부르크 도착 & 관광', [
+        mkSched('구시가지, 미라벨 정원, 호엔잘츠부르크 성'),
+        mkSched('저녁 식사', '슈니첼 + 잘츠부르거 노케를'),
+        mkSched('숙소 얼리체크인 가능 여부 확인')
+      ]],
+      '2026-10-11': ['잘츠부르크 / 할슈타트 근교', [
+        mkSched('할슈타트 당일치기 or 잘츠캄머구트'),
+        mkSched('식사', '호수 마을 가정식'),
+        mkSched('대중교통(기차+버스) 시간표 확인')
+      ]],
+      '2026-10-12': ['빈 이동 & 관광', [
+        mkSched('잘츠부르크 → 빈 기차 (약 2.5시간)'),
+        mkSched('식사', '자허토르테+멜랑쥐, 저녁 비너슈니첼'),
+        mkSched('빈 숙소 위치 확인')
+      ]],
+      '2026-10-13': ['빈에서 출국', [
+        mkSched('공항 이동 (3시간 전 도착)'),
+        mkSched('면세점 기념품 구매'),
+        mkSched('남은 유로 현금 소진 계획')
+      ]]
+    };
+    Object.keys(dayContent).forEach(d => {
+      days[d] = { title: dayContent[d][0], items: dayContent[d][1] };
+    });
+
+    const prep = [
+      { tier:'지금 바로 (D-90 이내)', items:[
+        mkItem('국제선 항공권 예약', '아빠·누나는 피렌체/피사 귀국편, 엄마·아들은 빈 귀국편 — 2세트 필요'),
+        mkItem('나이트젯 야간열차 예약 (이탈리아→잘츠부르크)', '가족실/쿠셋 매진 빠름, 오픈 즉시 예약'),
+        mkItem('토스카나 렌터카 예약'),
+        mkItem('전 구간 숙소 예약')
+      ]},
+      { tier:'6~8주 전', items:[
+        mkItem('파리→로마 이동편 예약'),
+        mkItem('로마→오르비에토 기차 예약'),
+        mkItem('피사→피렌체 기차 예약'),
+        mkItem('잘츠부르크→빈 기차 예약'),
+        mkItem('바티칸 박물관·시스티나 성당 사전예매'),
+        mkItem('콜로세오·포로 로마노 통합권 예약'),
+        mkItem('우피치 미술관 예약')
+      ]},
+      { tier:'3~4주 전', items:[
+        mkItem('두오모 쿠폴라 등정권 예약'),
+        mkItem('피사의 사탑 등정권 예약'),
+        mkItem('치비타 디 바뇨레조 입장권 확인'),
+        mkItem('몬탈치노 와이너리 투어 예약'),
+        mkItem('쇤브른 궁전 예약'),
+        mkItem('여행자보험 가입'),
+        mkItem('현지 유심/eSIM 준비'),
+        mkItem('로마·피렌체 저녁식사 레스토랑 예약')
+      ]},
+      { tier:'1~2주 전', items:[
+        mkItem('좌석 지정 / 온라인 체크인'),
+        mkItem('현지 교통패스 확인'),
+        mkItem('환전 및 카드 한도 확인'),
+        mkItem('예약 확인증 정리')
+      ]},
+      { tier:'출발 D-3~D-1', items:[
+        mkItem('여권 유효기간 재확인'),
+        mkItem('바우처 오프라인 저장'),
+        mkItem('두 팀 티켓/서류 분리 소지')
+      ]}
+    ];
+    const packing = [
+      { cat:'서류 & 카드', items:[ mkItem('여권 (원본+사본)'), mkItem('항공권/기차표/바우처'), mkItem('여행자보험 증서'), mkItem('국제운전면허증'), mkItem('카드/유로 현금') ]},
+      { cat:'전자기기', items:[ mkItem('유럽용 멀티어댑터'), mkItem('보조배터리'), mkItem('충전기'), mkItem('eSIM 설치 확인') ]},
+      { cat:'의류', items:[ mkItem('겹쳐입기용 옷'), mkItem('방수 자켓'), mkItem('편한 걷기용 신발'), mkItem('야간열차용 여벌옷/슬리퍼'), mkItem('성당용 긴 옷') ]},
+      { cat:'세면 & 상비약', items:[ mkItem('세면도구'), mkItem('상비약'), mkItem('개인 상시약') ]},
+      { cat:'기타', items:[ mkItem('목베개/안대/귀마개'), mkItem('접이식 에코백'), mkItem('우산') ]}
+    ];
+
+    return { meta, data:{ prep, packing, days, expenses:[] } };
+  }
+
+  async function init(){
+    try{
+      const idx = await loadTripsIndex();
+      if(idx === null){
+        const seeded = seedEuropeTrip();
+        tripsIndex = [seeded.meta];
+        await saveTripsIndex();
+        await Store.set(tripKey(seeded.meta.id), JSON.stringify(seeded.data));
+      } else {
+        tripsIndex = idx;
+      }
+      state.view = 'trips';
+      render();
+    }catch(err){
+      document.getElementById('shell').innerHTML =
+        '<div style="padding:40px 24px;text-align:center;color:#a6403f;font-family:sans-serif;">' +
+        '앱을 불러오는 중 오류가 발생했어요.<br><br>' +
+        '<span style="font-size:12px;color:#5a6b7c;">' + escapeHtml(String(err && err.message || err)) + '</span></div>';
+    }
+  }
+
+  // ---------- navigation ----------
+  async function openTrip(id){
+    state.tripId = id;
+    trip = await loadTripData(id);
+    if(!trip) trip = { prep:[], packing:[], days:{}, expenses:[] };
+    state.view = 'tripHome';
+    render();
+  }
+  function currentMeta(){ return tripsIndex.find(t => t.id === state.tripId); }
+  function totalSpent(t, tripData){
+    return (tripData && tripData.expenses ? tripData.expenses : []).reduce((s,e)=>s+Number(e.amount||0),0);
+  }
+
+  // ---------- render root ----------
+  function render(){
+    const shell = document.getElementById('shell');
+    let html = '';
+    if(state.view === 'loading') html = '<div style="padding:40px;text-align:center;color:var(--ink-soft)">불러오는 중...</div>';
+    else if(state.view === 'trips') html = viewTrips();
+    else if(state.view === 'tripForm') html = viewTripForm();
+    else if(state.view === 'tripHome') html = viewTripHome();
+    else if(state.view === 'prep') html = viewChecklist('prep');
+    else if(state.view === 'packing') html = viewChecklist('packing');
+    else if(state.view === 'days') html = viewDays();
+    else if(state.view === 'dayDetail') html = viewDayDetail();
+    else if(state.view === 'dashboard') html = viewDashboard();
+    else if(state.view === 'sync') html = viewSync();
+    shell.innerHTML = html;
+    wireEvents();
+  }
+
+  // ---------- views ----------
+  function topbar(title, sub, opts){
+    opts = opts || {};
+    return `<div class="topbar">
+      ${opts.back ? `<button class="back" data-act="back">‹</button>` : ''}
+      <div class="title-wrap"><h1>${escapeHtml(title)}</h1>${sub ? `<div class="sub">${escapeHtml(sub)}</div>` : ''}</div>
+      ${opts.actionLabel ? `<button class="action" data-act="${opts.actionAct}">${opts.actionLabel}</button>` : ''}
+    </div>`;
+  }
+  function bottomNav(active){
+    const tabs = [
+      ['days','📅','일정'], ['prep','✅','준비'], ['packing','🎒','짐'], ['dashboard','💰','비용']
+    ];
+    return `<div class="bottomnav">${tabs.map(t => `<button data-nav="${t[0]}" class="${active===t[0]?'active':''}"><span class="ic">${t[1]}</span>${t[2]}</button>`).join('')}</div>`;
+  }
+  function escapeHtml(s){ return (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  function viewTrips(){
+    let body = topbar('여행 플래너', '전체 여행 목록', { actionLabel:'⇅ 동기화', actionAct:'openSync' });
+    body += '<main>';
+    if(tripsIndex.length === 0){
+      body += `<div class="empty-msg">아직 등록된 여행이 없어요.<br>오른쪽 아래 + 버튼으로 새 여행을 만들어보세요.</div>`;
+    } else {
+      tripsIndex.forEach(t => {
+        body += `<div class="trip-card" data-open-trip="${t.id}">
+          <h3>${escapeHtml(t.name)}</h3>
+          <div class="dest">${escapeHtml(t.destination||'')}</div>
+          <div class="meta-row"><span>${t.startDate} ~ ${t.endDate}</span><span>${escapeHtml(t.currency||'')}</span></div>
+        </div>`;
+      });
+    }
+    body += '</main>';
+    body += `<button class="fab" data-act="newTrip">+</button>`;
+    return body;
+  }
+
+  function viewTripForm(){
+    const editing = state.editTripId ? tripsIndex.find(t=>t.id===state.editTripId) : null;
+    let body = topbar(editing ? '여행 정보 수정' : '새 여행 만들기', null, { back:true, actionAct:'back' });
+    body += `<main>
+      <div class="field"><label>여행 이름</label><input id="f-name" type="text" value="${escapeHtml(editing?editing.name:'')}" placeholder="예: 오사카 봄여행"></div>
+      <div class="field"><label>여행지</label><input id="f-dest" type="text" value="${escapeHtml(editing?editing.destination:'')}" placeholder="예: 오사카, 교토"></div>
+      <div class="field row2">
+        <div><label>시작일</label><input id="f-start" type="date" value="${editing?editing.startDate:''}"></div>
+        <div><label>종료일</label><input id="f-end" type="date" value="${editing?editing.endDate:''}"></div>
+      </div>
+      <div class="field"><label>통화</label><input id="f-cur" type="text" value="${escapeHtml(editing?editing.currency:'KRW')}" placeholder="예: KRW, JPY, EUR"></div>
+      <button class="btn-primary" data-act="saveTrip">${editing?'저장':'여행 만들기'}</button>
+      ${editing ? `<button class="btn-secondary" data-act="deleteTrip">이 여행 삭제</button>` : ''}
+    </main>`;
+    return body;
+  }
+
+  function viewTripHome(){
+    const m = currentMeta();
+    const spent = totalSpent(m, trip);
+    let body = topbar('여행 홈', null, { back:true, actionLabel:'✎ 수정', actionAct:'editTrip' });
+    body += `<main>
+      <div class="home-hero">
+        <h2>${escapeHtml(m.name)}</h2>
+        <div class="dest">${escapeHtml(m.destination||'')}</div>
+        <div class="range">${m.startDate} ~ ${m.endDate} · 지금까지 ${fmtAmt(spent)} ${escapeHtml(m.currency||'')}</div>
+      </div>
+      <div class="tile-grid">
+        <div class="tile" data-nav="days"><div class="ic">📅</div><div class="lbl">일정 &amp; 비용</div><div class="sub">날짜별 상세일정</div></div>
+        <div class="tile" data-nav="prep"><div class="ic">✅</div><div class="lbl">사전 준비</div><div class="sub">예약 체크리스트</div></div>
+        <div class="tile" data-nav="packing"><div class="ic">🎒</div><div class="lbl">짐 준비물</div><div class="sub">패킹 체크리스트</div></div>
+        <div class="tile" data-nav="dashboard"><div class="ic">💰</div><div class="lbl">총 비용 보기</div><div class="sub">${fmtAmt(spent)} ${escapeHtml(m.currency||'')}</div></div>
+      </div>
+    </main>`;
+    body += bottomNav(null);
+    return body;
+  }
+
+  // ---- checklist (prep / packing) ----
+  function viewChecklist(kind){
+    const m = currentMeta();
+    const groups = trip[kind] || [];
+    const title = kind === 'prep' ? '사전 준비 체크리스트' : '짐 준비물 체크리스트';
+    let body = topbar(title, m.name, { back:true });
+    body += '<main>';
+    if(kind === 'prep'){
+      body += `<p class="section-sub">예약 마감이 빠른 순서대로 정리해보세요. 항목을 눌러 수정하고, + 로 추가하세요.</p>`;
+    }
+    groups.forEach((g, gi) => {
+      const label = kind === 'prep' ? g.tier : g.cat;
+      body += `<div class="tier" data-group="${kind}:${gi}">
+        <div class="tier-head"><h3>${escapeHtml(label)}</h3></div>
+        <div class="item-container">`;
+      g.items.forEach(it => { body += renderItemRow(it); });
+      body += `</div><button class="add-btn" data-add-item="${kind}:${gi}">+ 항목 추가</button></div>`;
+    });
+    body += '</main>';
+    body += bottomNav(kind);
+    return body;
+  }
+  function renderItemRow(it){
+    return `<div class="item ${it.checked?'checked':''}" data-item="${it.id}">
+      <input type="checkbox" data-check="${it.id}" ${it.checked?'checked':''}>
+      <div class="txt"><input type="text" data-edit="${it.id}" value="${escapeHtml(it.text)}" placeholder="항목 내용"></div>
+      <button class="del-btn" data-del="${it.id}">&times;</button>
+    </div>`;
+  }
+
+  // ---- days list ----
+  function viewDays(){
+    const m = currentMeta();
+    const dates = dateRange(m.startDate, m.endDate);
+    let body = topbar('일정', m.startDate + ' ~ ' + m.endDate, { back:true });
+    body += '<main>';
+    if(dates.length === 0){
+      body += `<div class="empty-msg">여행 날짜가 설정되지 않았어요.<br>여행 홈에서 ✎ 수정으로 날짜를 입력해주세요.</div>`;
+    }
+    dates.forEach(d => {
+      const day = trip.days[d] || { title:'', items:[] };
+      const dayExp = (trip.expenses||[]).filter(e => e.date === d);
+      const dayTotal = dayExp.reduce((s,e)=>s+Number(e.amount||0),0);
+      const done = day.items.filter(i=>i.checked).length;
+      body += `<div class="day-card" data-open-day="${d}">
+        <div>
+          <div class="d-date">${fmtDate(d)}</div>
+          <div class="d-title">${escapeHtml(day.title || '(제목 없음)')}</div>
+        </div>
+        <div class="d-right">
+          <span class="amt">${dayTotal ? fmtAmt(dayTotal)+' '+escapeHtml(m.currency||'') : '-'}</span>
+          <span class="prog">${done}/${day.items.length} 완료</span>
+        </div>
+      </div>`;
+    });
+    body += '</main>';
+    body += bottomNav('days');
+    return body;
+  }
+
+  // ---- day detail ----
+  function viewDayDetail(){
+    const m = currentMeta();
+    const d = state.date;
+    if(!trip.days[d]) trip.days[d] = { title:'', items:[] };
+    const day = trip.days[d];
+    const dayExp = (trip.expenses||[]).filter(e => e.date === d);
+    const dayTotal = dayExp.reduce((s,e)=>s+Number(e.amount||0),0);
+
+    let body = topbar(fmtDate(d), m.name, { back:true });
+    body += '<main>';
+    body += `<div class="field"><label>날짜 제목</label><input id="day-title" type="text" value="${escapeHtml(day.title)}" placeholder="예: 로마 관광"></div>`;
+
+    body += `<div class="dd-block"><h3>상세 일정</h3><div id="sched-list">`;
+    day.items.forEach(it => { body += renderSchedRow(it); });
+    body += `</div><button class="add-btn" data-add-sched="1">+ 일정 추가</button></div>`;
+
+    body += `<div class="dd-block"><h3>이 날 지출</h3>`;
+    dayExp.forEach(e => {
+      body += `<div class="exp-row" data-exp="${e.id}">
+        <div class="exp-info"><b>${escapeHtml(e.memo || e.category)}</b><span>${escapeHtml(e.category)}</span></div>
+        <div class="exp-amt">${fmtAmt(e.amount)} ${escapeHtml(m.currency||'')}</div>
+        <button class="del-btn" data-del-exp="${e.id}">&times;</button>
+      </div>`;
+    });
+    body += `<div class="day-total-bar"><span>이 날 합계</span><b>${fmtAmt(dayTotal)} ${escapeHtml(m.currency||'')}</b></div>`;
+    body += `<div class="exp-form">
+      <div class="row2">
+        <select id="exp-cat">${EXP_CATS.map(c=>`<option value="${c}">${c}</option>`).join('')}</select>
+        <input id="exp-amt" class="amt" type="number" inputmode="decimal" placeholder="금액">
+      </div>
+      <input id="exp-memo" class="memo" type="text" placeholder="메모 (예: 저녁 식사)">
+      <button data-act="addExpense">+ 지출 추가</button>
+    </div>`;
+    body += `</div>`;
+    body += '</main>';
+    body += bottomNav('days');
+    return body;
+  }
+  function renderSchedRow(it){
+    return `<div class="sched-item ${it.checked?'checked':''}" data-sched="${it.id}">
+      <input type="checkbox" data-scheck="${it.id}" ${it.checked?'checked':''}>
+      <div class="sfields">
+        <div><input class="stime" data-stime="${it.id}" type="text" value="${escapeHtml(it.time)}" placeholder="시간"></div>
+        <input class="stitle" data-stitle="${it.id}" type="text" value="${escapeHtml(it.title)}" placeholder="일정 내용">
+        <textarea class="smemo" data-smemo="${it.id}" rows="1" placeholder="메모 (선택)">${escapeHtml(it.memo)}</textarea>
+      </div>
+      <button class="del-btn" data-delsched="${it.id}">&times;</button>
+    </div>`;
+  }
+
+  // ---- dashboard ----
+  function viewDashboard(){
+    const m = currentMeta();
+    const expenses = trip.expenses || [];
+    const total = expenses.reduce((s,e)=>s+Number(e.amount||0),0);
+    const byCat = {};
+    EXP_CATS.forEach(c => byCat[c] = 0);
+    expenses.forEach(e => { byCat[e.category] = (byCat[e.category]||0) + Number(e.amount||0); });
+    const maxCat = Math.max(1, ...Object.values(byCat));
+
+    const byDate = {};
+    expenses.forEach(e => { byDate[e.date] = (byDate[e.date]||0) + Number(e.amount||0); });
+    const dates = Object.keys(byDate).sort();
+
+    let body = topbar('총 비용', m.name, { back:true });
+    body += '<main>';
+    body += `<div class="stat-hero"><div class="num">${fmtAmt(total)}</div><div class="lbl">${escapeHtml(m.currency||'')} 총 지출</div></div>`;
+
+    body += `<div class="dd-block"><h3>카테고리별 지출</h3><div style="padding:14px;">`;
+    EXP_CATS.forEach(c => {
+      const v = byCat[c] || 0;
+      const pct = Math.round((v/maxCat)*100);
+      body += `<div class="bar-row"><div class="bar-top"><span>${c}</span><span class="amt">${fmtAmt(v)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+    });
+    body += `</div></div>`;
+
+    body += `<div class="dd-block"><h3>날짜별 지출</h3>`;
+    if(dates.length === 0){
+      body += `<div style="padding:16px;text-align:center;color:var(--ink-soft);font-size:13px;">아직 기록된 지출이 없어요.</div>`;
+    }
+    dates.forEach(d => {
+      body += `<div class="dash-day-row" data-open-day="${d}"><span>${fmtDate(d)}</span><span class="amt">${fmtAmt(byDate[d])}</span></div>`;
+    });
+    body += `</div>`;
+    body += '</main>';
+    body += bottomNav('dashboard');
+    return body;
+  }
+
+  // ---- sync (export / import) ----
+  function viewSync(){
+    let body = topbar('데이터 내보내기 · 가져오기', '기기/브라우저 간 동기화', { back:true });
+    body += '<main>';
+    body += `<div class="note-box">
+      Claude 대화창(아티팩트)과 다운로드한 파일은 서로 다른 저장공간을 써요.<br>
+      한쪽에서 <b>내보내기</b>로 백업 파일을 만든 뒤, 다른 쪽에서 <b>가져오기</b>로 불러오면 데이터가 합쳐져요.
+      (같은 여행 id가 있으면 가져온 내용으로 덮어써지고, 없던 여행은 새로 추가됩니다.)
+    </div>`;
+
+    body += `<div class="dd-block"><h3>내보내기</h3>
+      <div style="padding:14px;">
+        <button class="btn-primary" data-act="doExport" style="margin-top:0;">⬇ 백업 파일 다운로드</button>
+        <p class="section-sub" style="margin-top:10px;">다운로드가 되지 않는 환경이면 아래 텍스트를 전체 선택해 복사한 뒤, 다른 쪽 "붙여넣기" 칸에 붙여넣으세요.</p>
+        <textarea id="export-text" rows="6" readonly style="width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);font-family:'IBM Plex Mono',monospace;font-size:11px;" placeholder="여기에 백업 데이터가 표시됩니다"></textarea>
+      </div>
+    </div>`;
+
+    body += `<div class="dd-block"><h3>가져오기</h3>
+      <div style="padding:14px;">
+        <div class="field"><label>백업 파일 선택</label><input type="file" id="import-file" accept="application/json,.json"></div>
+        <div class="field"><label>또는 텍스트 붙여넣기</label><textarea id="import-text" rows="6" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--paper-2);font-family:'IBM Plex Mono',monospace;font-size:11px;" placeholder="백업 JSON 텍스트를 여기 붙여넣으세요"></textarea></div>
+        <button class="btn-primary" data-act="doImport">⬆ 가져와서 합치기</button>
+      </div>
+    </div>`;
+    body += '</main>';
+    return body;
+  }
+
+  function wireEvents(){
+    const shell = document.getElementById('shell');
+
+    shell.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => {
+      state.view = el.getAttribute('data-nav'); render();
+    }));
+    shell.querySelectorAll('[data-act="back"]').forEach(el => el.addEventListener('click', onBack));
+    const newTripBtn = shell.querySelector('[data-act="newTrip"]');
+    if(newTripBtn) newTripBtn.addEventListener('click', () => { state.editTripId=null; state.view='tripForm'; render(); });
+
+    const openSyncBtn = shell.querySelector('[data-act="openSync"]');
+    if(openSyncBtn) openSyncBtn.addEventListener('click', () => { state.view='sync'; render(); });
+    const doExportBtn = shell.querySelector('[data-act="doExport"]');
+    if(doExportBtn) doExportBtn.addEventListener('click', onExport);
+    const importFileEl = shell.querySelector('#import-file');
+    if(importFileEl) importFileEl.addEventListener('change', onImportFile);
+    const doImportBtn = shell.querySelector('[data-act="doImport"]');
+    if(doImportBtn) doImportBtn.addEventListener('click', onImportApply);
+
+    shell.querySelectorAll('[data-open-trip]').forEach(el => el.addEventListener('click', () => openTrip(el.getAttribute('data-open-trip'))));
+
+    const editTripBtn = shell.querySelector('[data-act="editTrip"]');
+    if(editTripBtn) editTripBtn.addEventListener('click', () => { state.editTripId = state.tripId; state.view='tripForm'; render(); });
+
+    const saveTripBtn = shell.querySelector('[data-act="saveTrip"]');
+    if(saveTripBtn) saveTripBtn.addEventListener('click', onSaveTrip);
+    const delTripBtn = shell.querySelector('[data-act="deleteTrip"]');
+    if(delTripBtn) delTripBtn.addEventListener('click', onDeleteTrip);
+
+    // checklist
+    shell.querySelectorAll('[data-check]').forEach(el => el.addEventListener('change', () => onToggleItem(el)));
+    shell.querySelectorAll('[data-edit]').forEach(el => el.addEventListener('input', () => onEditItem(el)));
+    shell.querySelectorAll('[data-del]').forEach(el => el.addEventListener('click', () => onDeleteItem(el)));
+    shell.querySelectorAll('[data-add-item]').forEach(el => el.addEventListener('click', () => onAddItem(el)));
+
+    // days
+    shell.querySelectorAll('[data-open-day]').forEach(el => el.addEventListener('click', () => {
+      state.date = el.getAttribute('data-open-day'); state.view='dayDetail'; render();
+    }));
+
+    // day detail
+    const dayTitleEl = shell.querySelector('#day-title');
+    if(dayTitleEl) dayTitleEl.addEventListener('input', () => { trip.days[state.date].title = dayTitleEl.value; scheduleSaveTrip(); });
+    shell.querySelectorAll('[data-scheck]').forEach(el => el.addEventListener('change', () => onSchedField(el.getAttribute('data-scheck'),'checked',el.checked,true)));
+    shell.querySelectorAll('[data-stime]').forEach(el => el.addEventListener('input', () => onSchedField(el.getAttribute('data-stime'),'time',el.value)));
+    shell.querySelectorAll('[data-stitle]').forEach(el => el.addEventListener('input', () => onSchedField(el.getAttribute('data-stitle'),'title',el.value)));
+    shell.querySelectorAll('[data-smemo]').forEach(el => el.addEventListener('input', () => onSchedField(el.getAttribute('data-smemo'),'memo',el.value)));
+    shell.querySelectorAll('[data-delsched]').forEach(el => el.addEventListener('click', () => onDeleteSched(el.getAttribute('data-delsched'))));
+    const addSchedBtn = shell.querySelector('[data-add-sched]');
+    if(addSchedBtn) addSchedBtn.addEventListener('click', onAddSched);
+    const addExpBtn = shell.querySelector('[data-act="addExpense"]');
+    if(addExpBtn) addExpBtn.addEventListener('click', onAddExpense);
+    shell.querySelectorAll('[data-del-exp]').forEach(el => el.addEventListener('click', () => onDeleteExpense(el.getAttribute('data-del-exp'))));
+  }
+
+  async function gatherAllData(){
+    if(state.tripId && trip){
+      try{ await Store.set(tripKey(state.tripId), JSON.stringify(trip)); }catch(e){}
+    }
+    const tripsData = {};
+    for(const t of tripsIndex){
+      const d = await loadTripData(t.id);
+      tripsData[t.id] = d || { prep:[], packing:[], days:{}, expenses:[] };
+    }
+    return { exportedAt: new Date().toISOString(), tripsIndex, trips: tripsData };
+  }
+
+  async function onExport(){
+    const data = await gatherAllData();
+    const json = JSON.stringify(data, null, 2);
+    const textEl = document.getElementById('export-text');
+    if(textEl) textEl.value = json;
+    try{
+      const blob = new Blob([json], { type:'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0,10);
+      a.href = url; a.download = 'travel-planner-backup-' + stamp + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }catch(e){
+      alert('자동 다운로드에 실패했어요. 아래 텍스트를 복사해서 저장해주세요.');
+    }
+  }
+
+  function onImportFile(e){
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const ta = document.getElementById('import-text');
+      if(ta) ta.value = reader.result;
+    };
+    reader.readAsText(file);
+  }
+
+  async function onImportApply(){
+    const ta = document.getElementById('import-text');
+    const text = ta ? ta.value.trim() : '';
+    if(!text){ alert('가져올 파일을 선택하거나 텍스트를 붙여넣어주세요.'); return; }
+    let parsed;
+    try{ parsed = JSON.parse(text); }catch(e){ alert('올바른 JSON 형식이 아니에요.'); return; }
+    if(!parsed || !Array.isArray(parsed.tripsIndex) || typeof parsed.trips !== 'object'){
+      alert('백업 파일 형식이 올바르지 않아요.'); return;
+    }
+    parsed.tripsIndex.forEach(m => {
+      const idx = tripsIndex.findIndex(t => t.id === m.id);
+      if(idx >= 0) tripsIndex[idx] = m; else tripsIndex.push(m);
+    });
+    await saveTripsIndex();
+    for(const id in parsed.trips){
+      await Store.set(tripKey(id), JSON.stringify(parsed.trips[id]));
+    }
+    alert('가져오기 완료! 여행 목록을 갱신했어요.');
+    state.tripId = null; trip = null; state.view = 'trips';
+    render();
+  }
+
+  function onBack(){
+    if(state.view === 'tripForm'){ state.view = state.tripId ? 'tripHome' : 'trips'; }
+    else if(state.view === 'tripHome'){ state.view = 'trips'; trip = null; state.tripId = null; }
+    else if(state.view === 'dayDetail'){ state.view = 'days'; }
+    else if(state.view === 'sync'){ state.view = 'trips'; }
+    else if(['prep','packing','days','dashboard'].includes(state.view)){ state.view = 'tripHome'; }
+    else { state.view = 'trips'; }
+    render();
+  }
+
+  async function onSaveTrip(){
+    const name = document.getElementById('f-name').value.trim() || '이름 없는 여행';
+    const dest = document.getElementById('f-dest').value.trim();
+    const start = document.getElementById('f-start').value;
+    const end = document.getElementById('f-end').value;
+    const cur = document.getElementById('f-cur').value.trim() || 'KRW';
+
+    if(state.editTripId){
+      const idx = tripsIndex.findIndex(t => t.id === state.editTripId);
+      tripsIndex[idx] = { ...tripsIndex[idx], name, destination:dest, startDate:start, endDate:end, currency:cur };
+      await saveTripsIndex();
+      if(state.tripId === state.editTripId){
+        state.view = 'tripHome';
+      } else {
+        state.view = 'trips';
+      }
+    } else {
+      const id = uid('trip');
+      const meta = { id, name, destination:dest, startDate:start, endDate:end, currency:cur };
+      tripsIndex.push(meta);
+      await saveTripsIndex();
+      const data = { prep: genericPrep(), packing: genericPacking(), days:{}, expenses:[] };
+      await Store.set(tripKey(id), JSON.stringify(data));
+      state.tripId = id; trip = data; state.view = 'tripHome';
+    }
+    render();
+  }
+  async function onDeleteTrip(){
+    if(!confirm('이 여행을 삭제할까요? 되돌릴 수 없어요.')) return;
+    tripsIndex = tripsIndex.filter(t => t.id !== state.editTripId);
+    await saveTripsIndex();
+    state.tripId = null; trip = null; state.view = 'trips';
+    render();
+  }
+
+  function findItem(kind, id){
+    for(const g of trip[kind]){ const f = g.items.find(i=>i.id===id); if(f) return f; }
+    return null;
+  }
+  function onToggleItem(el){
+    const kind = state.view;
+    const it = findItem(kind, el.getAttribute('data-check'));
+    if(it){ it.checked = el.checked; scheduleSaveTrip(); }
+    el.closest('.item').classList.toggle('checked', el.checked);
+  }
+  function onEditItem(el){
+    const kind = state.view;
+    const it = findItem(kind, el.getAttribute('data-edit'));
+    if(it){ it.text = el.value; scheduleSaveTrip(); }
+  }
+  function onDeleteItem(el){
+    const kind = state.view;
+    const id = el.getAttribute('data-del');
+    trip[kind].forEach(g => { g.items = g.items.filter(i => i.id !== id); });
+    scheduleSaveTrip();
+    render();
+  }
+  function onAddItem(el){
+    const [kind, giStr] = el.getAttribute('data-add-item').split(':');
+    const gi = parseInt(giStr,10);
+    trip[kind][gi].items.push(mkItem(''));
+    scheduleSaveTrip();
+    render();
+  }
+
+  function onSchedField(id, field, value, isRender){
+    const it = trip.days[state.date].items.find(i=>i.id===id);
+    if(it){ it[field] = value; scheduleSaveTrip(); }
+    if(isRender){ render(); } else {
+      const row = document.querySelector('[data-sched="'+id+'"]');
+      if(row) row.classList.toggle('checked', field==='checked' ? value : row.classList.contains('checked'));
+    }
+  }
+  function onDeleteSched(id){
+    trip.days[state.date].items = trip.days[state.date].items.filter(i=>i.id!==id);
+    scheduleSaveTrip();
+    render();
+  }
+  function onAddSched(){
+    trip.days[state.date].items.push(mkSched(''));
+    scheduleSaveTrip();
+    render();
+  }
+  function onAddExpense(){
+    const cat = document.getElementById('exp-cat').value;
+    const amt = parseFloat(document.getElementById('exp-amt').value);
+    const memo = document.getElementById('exp-memo').value.trim();
+    if(!amt || amt <= 0){ alert('금액을 입력해주세요.'); return; }
+    trip.expenses = trip.expenses || [];
+    trip.expenses.push({ id: uid('exp'), date: state.date, category: cat, memo: memo, amount: amt });
+    scheduleSaveTrip();
+    render();
+  }
+  function onDeleteExpense(id){
+    trip.expenses = (trip.expenses||[]).filter(e => e.id !== id);
+    scheduleSaveTrip();
+    render();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

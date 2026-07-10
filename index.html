@@ -152,9 +152,14 @@ main{padding:16px;}
 .sched-item .sfields{flex:1;min-width:0;}
 .sched-item .sfields input.stime{width:64px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--brass);border:none;background:none;padding:4px 0;}
 .sched-item .sfields input.stitle{width:100%;border:none;background:none;font-size:14.5px;padding:4px 0;color:var(--ink);}
-.sched-item .sfields textarea.smemo{width:100%;border:none;background:none;font-size:12.5px;color:var(--ink-soft);padding:2px 0;resize:none;font-family:'Inter',sans-serif;}
+.sched-item .sfields textarea.smemo{width:100%;border:none;background:none;font-size:12.5px;color:var(--ink-soft);padding:2px 0;resize:none;overflow:hidden;min-height:18px;line-height:1.5;font-family:'Inter',sans-serif;display:block;}
 .sched-item.checked .stitle{text-decoration:line-through;color:var(--ink-soft);}
 .sched-item input:focus, .sched-item textarea:focus{outline:none;border-bottom:1px dashed var(--brass);}
+.sched-actions{display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0;}
+.reorder-btn{background:none;border:none;color:var(--ink-soft);font-size:13px;cursor:pointer;padding:1px 5px;line-height:1.3;}
+.reorder-btn:hover{color:var(--brass);}
+.reorder-btn:disabled{opacity:.2;cursor:default;}
+.sched-actions .del-btn{margin-top:2px;}
 
 .exp-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px;}
 .exp-row:last-child{border-bottom:none;}
@@ -607,7 +612,7 @@ main{padding:16px;}
     body += `<div class="field"><label>날짜 제목</label><input id="day-title" type="text" value="${escapeHtml(day.title)}" placeholder="예: 로마 관광"></div>`;
 
     body += `<div class="dd-block"><h3>상세 일정</h3><div id="sched-list">`;
-    day.items.forEach(it => { body += renderSchedRow(it); });
+    day.items.forEach((it, idx) => { body += renderSchedRow(it, idx, day.items.length); });
     body += `</div><button class="add-btn" data-add-sched="1">+ 일정 추가</button></div>`;
 
     body += `<div class="dd-block"><h3>이 날 지출</h3>`;
@@ -632,7 +637,7 @@ main{padding:16px;}
     body += bottomNav('days');
     return body;
   }
-  function renderSchedRow(it){
+  function renderSchedRow(it, idx, total){
     return `<div class="sched-item ${it.checked?'checked':''}" data-sched="${it.id}">
       <input type="checkbox" data-scheck="${it.id}" ${it.checked?'checked':''}>
       <div class="sfields">
@@ -640,7 +645,11 @@ main{padding:16px;}
         <input class="stitle" data-stitle="${it.id}" type="text" value="${escapeHtml(it.title)}" placeholder="일정 내용">
         <textarea class="smemo" data-smemo="${it.id}" rows="1" placeholder="메모 (선택)">${escapeHtml(it.memo)}</textarea>
       </div>
-      <button class="del-btn" data-delsched="${it.id}">&times;</button>
+      <div class="sched-actions">
+        <button class="reorder-btn" data-moveup="${it.id}" ${idx===0?'disabled':''}>▲</button>
+        <button class="reorder-btn" data-movedown="${it.id}" ${idx===total-1?'disabled':''}>▼</button>
+        <button class="del-btn" data-delsched="${it.id}">&times;</button>
+      </div>
     </div>`;
   }
 
@@ -760,6 +769,12 @@ main{padding:16px;}
     shell.querySelectorAll('[data-stitle]').forEach(el => el.addEventListener('input', () => onSchedField(el.getAttribute('data-stitle'),'title',el.value)));
     shell.querySelectorAll('[data-smemo]').forEach(el => el.addEventListener('input', () => onSchedField(el.getAttribute('data-smemo'),'memo',el.value)));
     shell.querySelectorAll('[data-delsched]').forEach(el => el.addEventListener('click', () => onDeleteSched(el.getAttribute('data-delsched'))));
+    shell.querySelectorAll('[data-moveup]').forEach(el => el.addEventListener('click', () => onMoveSched(el.getAttribute('data-moveup'), -1)));
+    shell.querySelectorAll('[data-movedown]').forEach(el => el.addEventListener('click', () => onMoveSched(el.getAttribute('data-movedown'), 1)));
+    shell.querySelectorAll('textarea.smemo').forEach(el => {
+      autoGrowTextarea(el);
+      el.addEventListener('input', () => autoGrowTextarea(el));
+    });
     const addSchedBtn = shell.querySelector('[data-add-sched]');
     if(addSchedBtn) addSchedBtn.addEventListener('click', onAddSched);
     const addExpBtn = shell.querySelector('[data-act="addExpense"]');
@@ -913,6 +928,21 @@ main{padding:16px;}
       if(row) row.classList.toggle('checked', field==='checked' ? value : row.classList.contains('checked'));
     }
   }
+  function autoGrowTextarea(el){
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+
+  function onMoveSched(id, dir){
+    const items = trip.days[state.date].items;
+    const i = items.findIndex(it => it.id === id);
+    const j = i + dir;
+    if(i < 0 || j < 0 || j >= items.length) return;
+    const tmp = items[i]; items[i] = items[j]; items[j] = tmp;
+    scheduleSaveTrip();
+    render();
+  }
+
   function onDeleteSched(id){
     trip.days[state.date].items = trip.days[state.date].items.filter(i=>i.id!==id);
     scheduleSaveTrip();

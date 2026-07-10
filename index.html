@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>여행 플래너</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,19 +26,25 @@
   --line: rgba(30,74,82,0.14);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;}
+html,body{height:100%;margin:0;}
 body{
-  margin:0;background:var(--paper);color:var(--ink);
+  background:var(--paper);color:var(--ink);
   font-family:'Inter',sans-serif;
   display:flex;justify-content:center;
 }
-#shell{width:100%;max-width:480px;min-height:100vh;background:var(--paper);position:relative;padding-bottom:70px;}
+#shell{
+  width:100%;max-width:480px;
+  height:100vh;height:100dvh;
+  background:var(--paper);position:relative;
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
 
 /* top bar */
 .topbar{
-  position:sticky;top:0;z-index:10;
+  flex:0 0 auto;
   background:var(--ink);color:var(--paper-2);
-  padding:14px 16px;display:flex;align-items:center;gap:10px;
+  padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:10px;
 }
 .topbar .back{background:none;border:none;color:var(--paper-2);font-size:20px;cursor:pointer;padding:2px 4px;line-height:1;}
 .topbar .title-wrap{flex:1;min-width:0;}
@@ -46,15 +52,23 @@ body{
 .topbar .sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--brass);margin-top:2px;}
 .topbar .action{background:none;border:1px solid rgba(251,250,247,.4);color:var(--paper-2);border-radius:20px;font-size:12px;padding:5px 11px;cursor:pointer;}
 
-main{padding:16px;}
+main{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:16px;
+  padding-bottom:28px;
+}
 
 /* bottom nav */
 .bottomnav{
-  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
-  width:100%;max-width:480px;
-  background:var(--ink);display:flex;
+  flex:0 0 auto;
+  display:flex;
+  width:100%;
+  background:var(--ink);
   border-top:1px solid rgba(251,250,247,.15);
-  z-index:10;
+  padding-bottom:env(safe-area-inset-bottom);
 }
 .bottomnav button{
   flex:1;background:none;border:none;color:rgba(251,250,247,.55);
@@ -74,7 +88,7 @@ main{padding:16px;}
 .trip-card .meta-row{display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink-soft);}
 .trip-card .spent{color:var(--stamp);font-weight:600;}
 .fab{
-  position:fixed;bottom:82px;left:50%;
+  position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;
   transform:translateX(calc(-50% + 190px));
   width:52px;height:52px;border-radius:50%;
   background:var(--brass);color:#fff;border:none;font-size:26px;

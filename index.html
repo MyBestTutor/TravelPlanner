@@ -245,6 +245,12 @@ main{
   function uid(p){ return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
   function toDateObj(s){ return new Date(s + 'T00:00:00'); }
+  function toDateStr(d){
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return y + '-' + m + '-' + day;
+  }
   function fmtDate(s){
     const d = toDateObj(s);
     const w = ['일','월','화','수','목','금','토'][d.getDay()];
@@ -254,7 +260,7 @@ main{
     let out = []; let cur = toDateObj(start); const endD = toDateObj(end);
     if(!start || !end || cur > endD) return out;
     while(cur <= endD){
-      out.push(cur.toISOString().slice(0,10));
+      out.push(toDateStr(cur));
       cur.setDate(cur.getDate()+1);
     }
     return out;
@@ -817,7 +823,7 @@ main{
       const blob = new Blob([json], { type:'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const stamp = new Date().toISOString().slice(0,10);
+      const stamp = toDateStr(new Date());
       a.href = url; a.download = 'travel-planner-backup-' + stamp + '.json';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
